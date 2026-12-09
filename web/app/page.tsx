@@ -11,7 +11,7 @@ import { Method } from "@/components/Method";
 import { CaseStudy } from "@/components/CaseStudy";
 import { Footer } from "@/components/Footer";
 import { Mark, Reveal, Skeleton } from "@/components/ui";
-import { HeroCall } from "@/components/HeroCall";
+import { PitWall, Doors, FinalCall } from "@/components/Intro";
 
 const REPO = "https://github.com/agnellla/apexstrategy";
 
@@ -43,6 +43,28 @@ export default function Home() {
     return () => io.disconnect();
   }, []);
 
+  /* Two views on one static page, switched by the hash so it works from any host:
+     "#app" (optionally "#app/risk") is the pit wall; anything else is the intro. */
+  const [view, setView] = useState<"intro" | "app">("intro");
+  useEffect(() => {
+    const sync = () => {
+      const h = window.location.hash;
+      const next = h.startsWith("#app") ? "app" : "intro";
+      setView(next);
+      const target = next === "app" ? h.split("/")[1] : h.slice(1);
+      requestAnimationFrame(() => {
+        const el = target && target !== "call" ? document.getElementById(target) : null;
+        if (el) el.scrollIntoView({ behavior: "auto", block: "start" });
+        else window.scrollTo({ top: 0 });
+      });
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const calls = index.data ? index.data.races.reduce((n, r) => n + r.n_decisions, 0) : 0;
+  const callRaces = index.data ? index.data.races.filter((r) => r.n_decisions > 0).length : 0;
+
   return (
     <>
       <div ref={sentinel} style={{ position: "absolute", top: 0, height: 1, width: 1 }} />
@@ -52,62 +74,41 @@ export default function Home() {
             <Mark />
             ApexStrategy
           </a>
-          <nav className="nav-links" aria-label="Sections">
-            <a href="#brief">Summary</a>
-            <a href="#call">The call</a>
-            <a href="#risk">Risk</a>
-            <a href="#race">The race</a>
-            <a href="#method">Method</a>
-            <a className="gh" href={REPO}>
-              GitHub
-            </a>
-          </nav>
+          {view === "intro" ? (
+            <nav className="nav-links" aria-label="Sections">
+              <a href="#how">Inside</a>
+              <a href="#brief">Summary</a>
+              <a href="#method">Method</a>
+              <a className="gh" href={REPO}>GitHub</a>
+              <a className="nav-cta" href="#app/call">Open the pit wall</a>
+            </nav>
+          ) : (
+            <nav className="nav-links" aria-label="Pit wall sections">
+              <a href="#app/call">The call</a>
+              <a href="#app/why">Why</a>
+              <a href="#app/risk">Risk</a>
+              <a href="#app/race">The race</a>
+              <a className="gh" href="#top">&larr; Intro</a>
+            </nav>
+          )}
         </div>
       </header>
       <div className="kerb" aria-hidden />
 
-      <main id="top">
-        {/* Hero */}
-        <section className="shell hero">
-          <div className="hero-top">
-          <div className="hero-copy">
-            <p className="small hero-by">A solo build by Agnella Agrata</p>
-            <h1>Box now, or stay out?</h1>
-            <p className="lede">
-              An F1 strategy engine that simulates every legal pit plan, prices its risk, and
-              shows its working.
-            </p>
-            <div className="hero-cta">
-              <a className="btn btn-primary" href="#call">
-                Make a call
-              </a>
-              <a className="btn btn-ghost" href="#method">
-                How it was tested
-              </a>
-            </div>
-          </div>
-          {heroCall ? <HeroCall d={heroCall} /> : <Skeleton h={260} label="Loading the call" />}
-          </div>
-          <div className="hero-fig card">
-            <div className="hero-fig-head">
-              <span>Hungarian Grand Prix 2024, every car&rsquo;s tyres lap by lap</span>
-              <span className="legend">
-                <span className="chip"><i style={{ background: "var(--soft)" }} />Soft</span>
-                <span className="chip"><i style={{ background: "var(--medium)" }} />Medium</span>
-                <span className="chip"><i style={{ background: "var(--hard)" }} />Hard</span>
-              </span>
-            </div>
-            {hero.data ? (
-              <StintTrace race={hero.data.race} decisionLap={20} focus={undefined} animate future rowH={11} />
-            ) : (
-              <Skeleton h={330} label="Loading the Hungarian Grand Prix" />
-            )}
-            <p className="small">At lap 20 the engine sees only what has happened so far. Everything after the line is hidden from it, and a test checks that no future lap can leak in.</p>
-          </div>
-        </section>
-
-        <CaseStudy />
-
+      {view === "intro" ? (
+        <main id="top" key="intro">
+          <PitWall d={heroCall} race={hero.data?.race ?? null} />
+          <Doors d={heroCall} />
+          <CaseStudy />
+          <Method />
+          <FinalCall calls={calls} races={callRaces} />
+        </main>
+      ) : (
+        <main id="pitwall" key="app" className="app-view">
+          <section className="shell app-head">
+            <p className="small"><a href="#top">Intro</a> / Pit wall</p>
+            <h1>The pit wall</h1>
+          </section>
         {/* The call */}
         <section id="call" className="band">
           <div className="shell" style={{ display: "grid", gap: 28 }}>
@@ -285,11 +286,12 @@ export default function Home() {
           </section>
         )}
 
-        <Method />
-      </main>
+        </main>
+      )}
       <Footer />
 
       <style>{`
+        .app-head{display:grid;gap:10px;padding-top:clamp(28px,4vw,56px)}.app-head h1{font-size:clamp(40px,5vw,64px);text-transform:uppercase;line-height:.95}.app-head a{color:var(--ink-2)}.app-view #call{border-top:0;padding-top:clamp(20px,3vw,36px)}.nav-cta{background:var(--soft);color:#fff!important;padding:9px 14px;border-radius:999px;font-weight:600}
         .hero{display:grid;gap:clamp(28px,4vw,48px);padding-top:clamp(32px,5vw,72px);padding-bottom:clamp(56px,8vw,104px)}
         .hero-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end}@media(max-width:900px){.hero-top{grid-template-columns:minmax(0,1fr)}}.hero-copy{display:grid;gap:18px;max-width:760px}
         .hero-by{color:var(--ink-2)}

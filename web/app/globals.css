@@ -110,7 +110,7 @@ p { margin: 0; }
 .nav-links a { text-decoration: none; font-size: 14px; color: var(--ink-2); padding: 8px 12px; border-radius: 999px; transition: background 0.2s, color 0.2s; }
 .nav-links a:hover { background: var(--sunk); color: var(--ink); }
 .nav-links .gh { border: 1px solid var(--rule-strong); color: var(--ink); }
-@media (max-width: 720px) { .nav-links a:not(.gh) { display: none; } }
+@media (max-width: 720px) { .nav-links a:not(.gh):not(.nav-cta) { display: none; } .nav-links:has(.nav-cta) .gh { display: none; } }
 
 /* Buttons and controls */
 .btn {

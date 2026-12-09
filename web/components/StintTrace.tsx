@@ -22,6 +22,7 @@ export function StintTrace({
   rowH = 14,
   showLabels = true,
   future = false,
+  revealed = false,
 }: {
   race: RacePayload;
   decisionLap?: number;
@@ -31,6 +32,8 @@ export function StintTrace({
   showLabels?: boolean;
   /** Veil everything after the decision lap: the engine is only ever shown the past. */
   future?: boolean;
+  /** Lift the veil (the intro's reveal). The veil slides off to the right. */
+  revealed?: boolean;
 }) {
   const [ref, { w }] = useSize<HTMLDivElement>();
   const clip = useId().replace(/:/g, "");
@@ -120,6 +123,7 @@ export function StintTrace({
             ))}
 
           {future && decisionLap && (
+            <g style={{ transition: "transform 1.1s var(--ease), opacity .9s var(--ease)", transform: revealed ? `translateX(${plotW}px)` : "none", opacity: revealed ? 0 : 1 }}>
             <g className={animate ? "fade-late" : undefined}>
               <rect x={x(decisionLap)} y={top - 6} width={labelW + plotW - x(decisionLap) + 4} height={h - top + 6} fill="var(--surface)" opacity={0.7} />
               <text x={x(decisionLap) - 8} y={12} textAnchor="end" style={{ fill: "var(--ink)" }}>
@@ -128,6 +132,7 @@ export function StintTrace({
               <text x={x(decisionLap) + 8} y={12} style={{ fill: "var(--ink-3)" }}>
                 {narrow ? "future" : "not yet raced"}
               </text>
+            </g>
             </g>
           )}
           {decisionLap && (
