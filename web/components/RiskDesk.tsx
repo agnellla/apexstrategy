@@ -227,7 +227,7 @@ function Scatter({ points, front, pick, lam }: { points: RiskPoint[]; front: Ris
                 ) : (
                   <circle cx={X(p.shortfall)} cy={Y(p.gain)} r={on ? 5 : 4} fill={on ? "var(--ink)" : "var(--ink-3)"} opacity={on ? 1 : 0.35} />
                 )}
-                {sel && <circle cx={X(p.shortfall)} cy={Y(p.gain)} r={11} fill="none" stroke="var(--accent)" strokeWidth={2.5} className="pulse" />}
+                {sel && <circle cx={X(p.shortfall)} cy={Y(p.gain)} r={11} fill="none" stroke="var(--best)" strokeWidth={2.5} className="pulse" />}
               </g>
             );
           })}

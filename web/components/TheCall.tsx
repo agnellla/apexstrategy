@@ -158,8 +158,8 @@ export function TheCall({ decision }: { decision: Decision }) {
         @media(max-width:960px){.call-grid{grid-template-columns:minmax(0,1fr)}}
         .verdict-card{display:grid;gap:16px}
         .verdict{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-top:4px}
-        .verb{font-size:clamp(64px,8vw,104px);font-weight:650;letter-spacing:-.055em;line-height:.9;animation:verbIn .55s var(--ease)}
-        .vlap{font-size:clamp(34px,4vw,52px);color:var(--accent);letter-spacing:-.04em}
+        .verb{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(64px,8vw,104px);font-weight:700;letter-spacing:-.01em;line-height:.9;animation:verbIn .55s var(--ease)}
+        .vlap{font-size:clamp(34px,4vw,52px);color:var(--best);letter-spacing:-.04em}
         @keyframes verbIn{from{opacity:0;transform:translateY(10px)}}
         .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;padding-top:16px;border-top:1px solid var(--rule)}
         .stats div{display:grid;gap:2px;align-content:start}

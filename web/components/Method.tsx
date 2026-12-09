@@ -121,12 +121,12 @@ export function Method() {
         @media(max-width:1080px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:560px){.figs{grid-template-columns:minmax(0,1fr)}}
         .fig-tile{display:grid;gap:10px;align-content:start}
-        .fig-tile:nth-child(1){background:var(--ink);color:var(--bg);border-color:var(--ink)}
-        .fig-tile:nth-child(1) p,.fig-tile:nth-child(1) .fig-num span{color:color-mix(in srgb,var(--bg) 72%,transparent)!important}
+        .fig-tile{border-top:3px solid var(--c)}
+        .fig-tile:nth-child(1){--c:var(--soft)}.fig-tile:nth-child(2){--c:var(--medium)}.fig-tile:nth-child(3){--c:var(--hard)}.fig-tile:nth-child(4){--c:var(--accent)}
         .fig-num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
         .fig-num b{font-size:clamp(36px,3.4vw,48px);font-weight:500;letter-spacing:-.05em;line-height:1}
         .fig-num span{font-size:14px;color:var(--ink-3)}
-        .fig-tile:nth-child(2) .fig-num b{color:var(--accent)}
+        .fig-num b{font-family:var(--font-mono)}
         .method-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
         @media(max-width:900px){.method-split{grid-template-columns:minmax(0,1fr)}}
         .nb{margin:0;display:grid;gap:18px}

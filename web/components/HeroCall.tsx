@@ -33,10 +33,10 @@ export function HeroCall({ d }: { d: Decision }) {
       </span>
       <span className="small">Recommended plan: {planLabel(d.recommendation)}</span>
       <style>{`
-        .hero-call{display:grid;gap:14px;padding:22px 24px;text-decoration:none;color:inherit;transition:transform .35s var(--ease),box-shadow .35s var(--ease);animation:rise .9s var(--ease) .2s both}
-        .hero-call:hover{transform:translateY(-3px);color:inherit;box-shadow:0 1px 0 rgba(13,16,20,.04),0 24px 48px -24px rgba(13,16,20,.3)}
-        .hc-verdict{font-size:clamp(48px,5vw,68px);font-weight:650;letter-spacing:-.05em;line-height:.95}
-        .hc-verdict .num{color:var(--accent);font-weight:500;letter-spacing:-.04em}
+        .hero-call{display:grid;gap:14px;padding:22px 24px;border-top:3px solid var(--best);text-decoration:none;color:inherit;transition:transform .35s var(--ease),box-shadow .35s var(--ease);animation:rise .9s var(--ease) .2s both}
+        .hero-call:hover{transform:translateY(-3px);color:inherit;box-shadow:0 0 0 1px var(--rule-strong),0 24px 48px -24px rgba(0,0,0,.9)}
+        .hc-verdict{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(48px,5vw,72px);font-weight:700;letter-spacing:-.01em;line-height:.95}
+        .hc-verdict .num{color:var(--best);font-weight:500;letter-spacing:-.04em;font-size:.82em}
         .hc-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-top:14px;border-top:1px solid var(--rule)}
         .hc-row>span{display:grid;gap:2px}
         .hc-row b{font-size:24px;font-weight:500;letter-spacing:-.03em}

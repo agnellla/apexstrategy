@@ -8,6 +8,7 @@ import { Waterfall } from "@/components/Waterfall";
 import { RiskDesk } from "@/components/RiskDesk";
 import { StintTrace } from "@/components/StintTrace";
 import { Method } from "@/components/Method";
+import { CaseStudy } from "@/components/CaseStudy";
 import { Footer } from "@/components/Footer";
 import { Mark, Reveal, Skeleton } from "@/components/ui";
 import { HeroCall } from "@/components/HeroCall";
@@ -52,6 +53,7 @@ export default function Home() {
             ApexStrategy
           </a>
           <nav className="nav-links" aria-label="Sections">
+            <a href="#brief">Summary</a>
             <a href="#call">The call</a>
             <a href="#risk">Risk</a>
             <a href="#race">The race</a>
@@ -62,6 +64,7 @@ export default function Home() {
           </nav>
         </div>
       </header>
+      <div className="kerb" aria-hidden />
 
       <main id="top">
         {/* Hero */}
@@ -102,6 +105,8 @@ export default function Home() {
             <p className="small">At lap 20 the engine sees only what has happened so far. Everything after the line is hidden from it, and a test checks that no future lap can leak in.</p>
           </div>
         </section>
+
+        <CaseStudy />
 
         {/* The call */}
         <section id="call" className="band">

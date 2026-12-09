@@ -84,7 +84,7 @@ export function WindowChart({
           ))}
           {pts.map((p) =>
             showLabel.has(p.lap) ? (
-              <text key={p.lap} x={X(p.lap)} y={h - 8} textAnchor="middle" style={p.lap === bestLap ? { fill: "var(--ink)", fontWeight: 600 } : undefined}>
+              <text key={p.lap} x={X(p.lap)} y={h - 8} textAnchor="middle" style={p.lap === bestLap ? { fill: "var(--best)", fontWeight: 600 } : undefined}>
                 L{p.lap}
               </text>
             ) : null,
@@ -99,7 +99,7 @@ export function WindowChart({
               </text>
             </g>
           )}
-          <circle cx={X(bestLap)} cy={Y(-(pts.find((p) => p.lap === bestLap)?.delta_s ?? 0))} r={5.5} fill="var(--surface)" stroke="var(--accent)" strokeWidth={2.5} />
+          <circle cx={X(bestLap)} cy={Y(-(pts.find((p) => p.lap === bestLap)?.delta_s ?? 0))} r={6} fill="var(--best)" stroke="var(--surface)" strokeWidth={2} />
           {hp && (
             <g>
               <line x1={X(hp.lap)} x2={X(hp.lap)} y1={m.t} y2={m.t + ph} stroke="var(--ink)" strokeOpacity={0.25} />
