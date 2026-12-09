@@ -12,13 +12,17 @@ fed precomputed scenario grids rather than a live Python backend (D9).
 
 from .candidates import fit_max_stint_share, generate_candidates, refine_candidates
 from .engine import StrategyEvaluation, StrategyRanking, evaluate, recommend
+from .risk import appetite_bands, efficient_frontier, mean_cvar_choice
 
 __all__ = [
     "StrategyEvaluation",
     "StrategyRanking",
+    "appetite_bands",
+    "efficient_frontier",
     "evaluate",
     "fit_max_stint_share",
     "generate_candidates",
+    "mean_cvar_choice",
     "recommend",
     "refine_candidates",
 ]

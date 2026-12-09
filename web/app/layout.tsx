@@ -1,56 +1,37 @@
-import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { SiteNav } from "@/components/SiteNav";
-import { SiteFooter } from "@/components/SiteFooter";
 
 /*
-  Type: a serif with real optical sizing for display, a grotesque with flared terminals
-  for running text, and a mono with tabular figures for every number on the site. Chosen
-  against the house defaults on purpose; a timing number that shifts width as it ticks is
-  the tell that nobody looked at the numerals.
+  Geist for words and Geist Mono for every figure: a timing number that changes width as
+  it ticks is the tell that nobody looked at the numerals. Self-hosted by next/font, so
+  viewing the site makes no request to a font provider.
 */
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  variable: "--font-newsreader",
-  display: "swap",
-  axes: ["opsz"],
-});
-
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-sans",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-  display: "swap",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "ApexStrategy",
+  title: "ApexStrategy · F1 pit strategy under uncertainty",
   description:
-    "Formula 1 race strategy under uncertainty: a validated race simulator, ranked pit " +
-    "plans, and an explanation that is arithmetic rather than attribution.",
+    "A Formula 1 race strategy engine: it simulates every legal pit plan against the same " +
+    "luck, ranks them on expected race time, prices their tail risk, and explains each call " +
+    "with arithmetic that adds up.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfbfa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0d10" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Font variables go on <html> so :root can compose them into --font-ui.
   return (
-    // The font variables go on <html>, not <body>: globals.css composes them into
-    // --font-ui and friends at :root, and a custom property cannot reference one that is
-    // only defined on a descendant. Put them on <body> and every declaration silently
-    // resolves to nothing, which renders the whole site in Times.
-    <html lang="en" className={`${newsreader.variable} ${plexSans.variable} ${plexMono.variable}`}>
-      <body>
-        <SiteNav />
-        <main>{children}</main>
-        <SiteFooter />
-      </body>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

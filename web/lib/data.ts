@@ -6,6 +6,9 @@ import type { CircuitFile, IndexFile } from "./types";
 /**
  * The grid is static JSON under /data, fetched at run time rather than bundled.
  *
+ * Paths are relative on purpose: the same build is served from a domain root on Vercel and
+ * from a sub-path in previews, and a leading slash would only work in the first.
+ *
  * Bundling it would inline about a megabyte into the first paint for a page that shows
  * one race. Fetching means there is a real loading state, which is why the skeletons in
  * this app are load-bearing rather than decorative.
@@ -51,11 +54,10 @@ function useJSON<T>(path: string | null): Async<T> {
   return state;
 }
 
-const base = () => (process.env.NODE_ENV === "production" ? "" : "");
 
-export const useIndex = () => useJSON<IndexFile>(`${base()}/data/index.json`);
+export const useIndex = () => useJSON<IndexFile>("data/index.json");
 export const useCircuit = (circuit: string | null) =>
-  useJSON<CircuitFile>(circuit ? `${base()}/data/${circuit}.json` : null);
+  useJSON<CircuitFile>(circuit ? `data/${circuit}.json` : null);
 
 export const CIRCUIT_NAMES: Record<string, string> = {
   bahrain: "Bahrain",

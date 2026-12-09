@@ -40,15 +40,22 @@ store.
 
 ## Design notes
 
-Register is an engineering report rather than a product page: paper and ink, hairline
-rules, square corners, tabular figures, no shadows and no motion.
+One page, read top to bottom the way a pit wall reads a call: the race as it stood at the
+decision lap (everything after it veiled, because the engine never sees it), the call and
+its window, the arithmetic behind it, a risk desk, the race as observed, and the method.
 
-Chart colour is validated rather than chosen. The three compound hues clear the lightness
-band, chroma floor, all-pairs CVD separation and normal-vision floor against both the light
-and dark surfaces. The light amber lands at 2.7:1 against paper, below the 3:1 line, so it
-ships under the relief rule: every compound mark carries a visible text label and every
-chart has a table view.
+Register: a strategy sheet on white. Geist for words, Geist Mono for every figure, the three
+tyre compounds as the only chart hues (always with a text label), one teal accent for time
+gained and for controls. Light and dark both follow the system setting. One entrance motion
+(sections rise in once), number tweens when a selection changes, and the hero traces draw
+in; all of it is switched off under `prefers-reduced-motion`.
 
-Provenance colouring is a hard requirement from the architecture doc and is applied on
-every view. Class is carried by treatment first (solid, band, dash, fan) and hue second, so
-a projection cannot be mistaken for a measurement.
+Every number on screen is read from `public/data/`. The only arithmetic the page does is
+the risk desk, a port of `apexstrategy.strategy.risk` (mean minus lambda times CVaR over the
+exported `delta_s` and `cvar10_delta_s` columns), because the risk appetite is the one input
+a precomputed grid cannot know in advance.
+
+## Previews on a sub-path
+
+`node scripts/relative-export.mjs out` rewrites a finished export to use relative paths, so
+it can be served from any sub-path rather than only a domain root. Vercel does not need it.
