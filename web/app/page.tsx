@@ -10,6 +10,7 @@ import { StintTrace } from "@/components/StintTrace";
 import { Method } from "@/components/Method";
 import { CaseStudy } from "@/components/CaseStudy";
 import { Footer } from "@/components/Footer";
+import { teamColor, teamName } from "@/lib/teams";
 import { Mark, Reveal, Skeleton } from "@/components/ui";
 import { PitWall, Doors, FinalCall } from "@/components/Intro";
 
@@ -32,6 +33,7 @@ export default function Home() {
   const laps = file.data ? [...new Set(file.data.decisions.map((d) => d.from_lap))].sort((a, b) => a - b) : [];
   const drivers = file.data ? file.data.decisions.filter((d) => d.from_lap === lap).map((d) => d.ego) : [];
   const excluded = !!file.data && file.data.decisions.length === 0;
+  const teamOf = (code?: string) => file.data?.race.drivers.find((r) => r.code === code)?.team;
 
   const sentinel = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -153,7 +155,8 @@ export default function Home() {
                     <span>Driver (the six leading runners at that lap)</span>
                     <div className="seg mono" role="group" aria-label="Driver">
                       {drivers.map((d) => (
-                        <button key={d} aria-pressed={d === decision?.ego} onClick={() => setDriver(d)}>
+                        <button key={d} aria-pressed={d === decision?.ego} onClick={() => setDriver(d)} title={teamName(teamOf(d))}>
+                          <i className="tm" style={{ background: teamColor(teamOf(d)) }} aria-hidden />
                           {d}
                         </button>
                       ))}
@@ -171,7 +174,7 @@ export default function Home() {
                 stints are still shown in the race section below.
               </div>
             )}
-            {decision && <TheCall decision={decision} />}
+            {decision && <TheCall decision={decision} team={teamOf(decision.ego)} />}
           </div>
         </section>
 
@@ -291,7 +294,7 @@ export default function Home() {
       <Footer />
 
       <style>{`
-        .app-head{display:grid;gap:10px;padding-top:clamp(28px,4vw,56px)}.app-head h1{font-size:clamp(40px,5vw,64px);text-transform:uppercase;line-height:.95}.app-head a{color:var(--ink-2)}.app-view #call{border-top:0;padding-top:clamp(20px,3vw,36px)}.nav-cta{background:var(--accent);color:#fff!important;padding:9px 14px;border-radius:999px;font-weight:600}
+        .app-head{display:grid;gap:10px;padding-top:clamp(28px,4vw,56px)}.app-head h1{font-size:clamp(40px,5vw,64px);text-transform:uppercase;line-height:.95}.app-head a{color:var(--ink-2)}.app-view #call{border-top:0;padding-top:clamp(20px,3vw,36px)}.tm{display:inline-block;width:3px;height:12px;border-radius:2px;margin-right:7px;vertical-align:-1px}.nav-cta{background:var(--accent);color:#fff!important;padding:9px 14px;border-radius:999px;font-weight:600}
         .hero{display:grid;gap:clamp(28px,4vw,48px);padding-top:clamp(32px,5vw,72px);padding-bottom:clamp(56px,8vw,104px)}
         .hero-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end}@media(max-width:900px){.hero-top{grid-template-columns:minmax(0,1fr)}}.hero-copy{display:grid;gap:18px;max-width:760px}
         .hero-by{color:var(--ink-2)}

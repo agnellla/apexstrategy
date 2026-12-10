@@ -5,6 +5,7 @@ import type { Decision, RacePayload } from "@/lib/types";
 import { planLabel, signed, windowLaps } from "@/lib/data";
 import { useTween } from "@/lib/hooks";
 import { StintTrace } from "./StintTrace";
+import { teamColor, teamName } from "@/lib/teams";
 import { compoundColor, compoundName, Reveal, Skeleton } from "./ui";
 
 /*
@@ -60,6 +61,7 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
   const top = d?.options[0];
   const agree = !!eng && !!pick && (pick === "stay" ? eng.verb === "Stay out" : eng.verb !== "Stay out");
   const team = d && race ? teamPitLap(race, d.ego, d.state.lap) : null;
+  const egoTeam = d && race ? race.drivers.find((r) => r.code === d.ego)?.team : undefined;
   const fmtGain = useCallback((v: number) => `${signed(v)}s`, []);
   const fmtPct = useCallback((v: number) => `${Math.round(v)}%`, []);
 
@@ -122,7 +124,10 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
             <Skeleton h={250} label="Loading the call" />
           ) : !pick ? (
             <div className="pw-face">
-              <span className="pw-label">Timing at lap {d.state.lap}</span>
+              <span className="pw-label pw-who">
+                {egoTeam && <i style={{ background: teamColor(egoTeam) }} aria-hidden />}
+                {d.ego}{egoTeam ? ` · ${teamName(egoTeam)}` : ""} · timing at lap {d.state.lap}
+              </span>
               <dl className="pw-tower">
                 <div>
                   <dt>Lap</dt>
@@ -219,6 +224,7 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
         .pw-face{display:grid;gap:18px;align-content:start;animation:flip .55s var(--ease) both}
         @keyframes flip{from{opacity:0;transform:perspective(900px) rotateX(-14deg) translateY(10px)}}
         .pw-label{font:500 12px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+        .pw-who{display:flex;align-items:center;gap:8px}.pw-who i{width:3px;height:14px;border-radius:2px;display:inline-block}
         .pw-tower{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-radius:10px;overflow:hidden}
         .pw-tower>div{background:var(--sunk);padding:14px 16px;display:grid;gap:6px}
         .pw-tower dt{font-size:12.5px;color:var(--ink-3)}

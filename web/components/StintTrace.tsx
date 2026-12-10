@@ -1,5 +1,6 @@
 "use client";
 
+import { teamColor } from "@/lib/teams";
 import { useId, useState } from "react";
 import type { RacePayload } from "@/lib/types";
 import { useSize } from "@/lib/hooks";
@@ -40,7 +41,7 @@ export function StintTrace({
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
 
   const drivers = race.drivers.map((d) => d.code);
-  const labelW = showLabels ? 44 : 0;
+  const labelW = showLabels ? 50 : 0;
   const top = 26;
   const gap = Math.max(3, Math.round(rowH * 0.32));
   const h = top + drivers.length * (rowH + gap) + 4;
@@ -112,14 +113,16 @@ export function StintTrace({
 
           {showLabels &&
             drivers.map((d) => (
+              <g key={d}>
+              <rect x={0} y={row(d) + 1} width={3} height={Math.max(4, rowH - 2)} rx={1} fill={teamColor(race.drivers.find((r) => r.code === d)?.team)} />
               <text
-                key={d}
-                x={0}
+                x={8}
                 y={row(d) + rowH / 2 + 4}
                 style={{ fill: focus === d ? "var(--ink)" : "var(--ink-3)", fontWeight: focus === d ? 600 : 400 }}
               >
                 {d}
               </text>
+              </g>
             ))}
 
           {future && decisionLap && (

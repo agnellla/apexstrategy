@@ -1,5 +1,6 @@
 "use client";
 
+import { teamColor, teamName } from "@/lib/teams";
 import { useCallback, useState } from "react";
 import type { Decision } from "@/lib/types";
 import { costOfWaiting, signed, windowLaps } from "@/lib/data";
@@ -11,7 +12,7 @@ import { WindowChart } from "./WindowChart";
  * The call, in the order a pit wall reads it: the verb and the lap, how wide the window
  * is, what it is worth, how sure the simulation is, then what would change it.
  */
-export function TheCall({ decision }: { decision: Decision }) {
+export function TheCall({ decision, team }: { decision: Decision; team?: string }) {
   const [table, setTable] = useState(false);
   const s = decision.state;
   const best = decision.window.find((p) => p.label === decision.recommendation) ?? decision.window[0];
@@ -34,8 +35,9 @@ export function TheCall({ decision }: { decision: Decision }) {
     <div className="call-grid">
       <section className="card pad verdict-card" aria-live="polite">
         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <span className="small">
-            {decision.ego}, P{s.position}, lap {s.lap} of {s.total_laps}
+          <span className="small" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            {team && <i style={{ width: 3, height: 14, borderRadius: 2, background: teamColor(team), display: "inline-block" }} aria-hidden />}
+            {decision.ego}{team ? ` (${teamName(team)})` : ""}, P{s.position}, lap {s.lap} of {s.total_laps}
           </span>
           <Counterfactual />
         </div>
