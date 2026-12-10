@@ -72,12 +72,12 @@ export function CaseStudy() {
         </Reveal>
       </div>
       <style>{`
-        .eyebrow-k{font:600 12px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+        .eyebrow-k{font:600 12px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
         .brief-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,2.4vw,32px)}
         @media(max-width:1000px){.brief-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:600px){.brief-grid{grid-template-columns:minmax(0,1fr)}}
         .brief-step{display:grid;align-content:start;gap:10px;padding-top:16px;border-top:2px solid var(--rule)}
-        .brief-grid li:first-child .brief-step{border-top-color:var(--soft)}
+        .brief-grid li:first-child .brief-step{border-top-color:var(--accent)}
         .brief-n{font:500 13px/1 var(--font-mono);color:var(--ink-3)}
         .brief-step h3{font-size:22px;line-height:1.1}
         .brief-step p{margin:0;color:var(--ink-2);line-height:1.6;font-size:15.5px}

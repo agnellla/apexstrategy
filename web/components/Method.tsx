@@ -121,8 +121,6 @@ export function Method() {
         @media(max-width:1080px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:560px){.figs{grid-template-columns:minmax(0,1fr)}}
         .fig-tile{display:grid;gap:10px;align-content:start}
-        .fig-tile{border-top:3px solid var(--c)}
-        .fig-tile:nth-child(1){--c:var(--soft)}.fig-tile:nth-child(2){--c:var(--medium)}.fig-tile:nth-child(3){--c:var(--hard)}.fig-tile:nth-child(4){--c:var(--accent)}
         .fig-num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
         .fig-num b{font-size:clamp(36px,3.4vw,48px);font-weight:500;letter-spacing:-.05em;line-height:1}
         .fig-num span{font-size:14px;color:var(--ink-3)}
@@ -130,7 +128,7 @@ export function Method() {
         .method-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
         @media(max-width:900px){.method-split{grid-template-columns:minmax(0,1fr)}}
         .nb{margin:0;display:grid;gap:18px}
-        .nb div{display:grid;gap:4px;padding-left:16px;border-left:2px solid var(--accent)}
+        .nb div{display:grid;gap:4px;padding-left:0}
         .nb dt{font-weight:600}
         .nb dd{margin:0;color:var(--ink-2);font-size:15px}
         .limits{margin:0;padding-left:18px;display:grid;gap:10px;color:var(--ink-2);font-size:15px}

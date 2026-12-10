@@ -69,11 +69,11 @@ export function WindowChart({
         <svg width={w} height={h} role="img" aria-label={`Seconds gained by pit lap, best at lap ${bestLap}`}>
           <defs>
             <linearGradient id="wfill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--accent)" stopOpacity="0.22" />
-              <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+              <stop offset="0" stopColor="var(--ink)" stopOpacity="0.14" />
+              <stop offset="1" stopColor="var(--ink)" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <rect x={X(wl[0] - 0.5)} y={m.t} width={X(wl[1] + 0.5) - X(wl[0] - 0.5)} height={ph} fill="var(--accent-soft)" rx={6} />
+          <rect x={X(wl[0] - 0.5)} y={m.t} width={X(wl[1] + 0.5) - X(wl[0] - 0.5)} height={ph} fill="var(--band)" rx={6} />
           {yTicks.map((t) => (
             <g key={t}>
               <line x1={m.l} x2={w - m.r} y1={Y(t)} y2={Y(t)} stroke={t === 0 ? "var(--rule-strong)" : "var(--rule)"} />
@@ -90,7 +90,7 @@ export function WindowChart({
             ) : null,
           )}
           <path d={area} fill="url(#wfill)" />
-          <path d={line} fill="none" stroke="var(--accent)" strokeWidth={2.25} strokeLinejoin="round" className="trace" pathLength={1} />
+          <path d={line} fill="none" stroke="var(--ink)" strokeWidth={2.25} strokeLinejoin="round" className="trace" pathLength={1} />
           {executedLap && executedLap >= x0 && executedLap <= x1 && (
             <g>
               <line x1={X(executedLap)} x2={X(executedLap)} y1={m.t} y2={m.t + ph} stroke="var(--ink-3)" strokeDasharray="3 4" />

@@ -291,7 +291,7 @@ export default function Home() {
       <Footer />
 
       <style>{`
-        .app-head{display:grid;gap:10px;padding-top:clamp(28px,4vw,56px)}.app-head h1{font-size:clamp(40px,5vw,64px);text-transform:uppercase;line-height:.95}.app-head a{color:var(--ink-2)}.app-view #call{border-top:0;padding-top:clamp(20px,3vw,36px)}.nav-cta{background:var(--soft);color:#fff!important;padding:9px 14px;border-radius:999px;font-weight:600}
+        .app-head{display:grid;gap:10px;padding-top:clamp(28px,4vw,56px)}.app-head h1{font-size:clamp(40px,5vw,64px);text-transform:uppercase;line-height:.95}.app-head a{color:var(--ink-2)}.app-view #call{border-top:0;padding-top:clamp(20px,3vw,36px)}.nav-cta{background:var(--accent);color:#fff!important;padding:9px 14px;border-radius:999px;font-weight:600}
         .hero{display:grid;gap:clamp(28px,4vw,48px);padding-top:clamp(32px,5vw,72px);padding-bottom:clamp(56px,8vw,104px)}
         .hero-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end}@media(max-width:900px){.hero-top{grid-template-columns:minmax(0,1fr)}}.hero-copy{display:grid;gap:18px;max-width:760px}
         .hero-by{color:var(--ink-2)}
@@ -307,7 +307,7 @@ export default function Home() {
         .race-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
         @media(max-width:960px){.race-grid{grid-template-columns:minmax(0,1fr)}}
         .yield{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-        .yield b{font-size:40px;font-weight:500;letter-spacing:-.04em;color:var(--accent)}
+        .yield b{font-size:40px;font-weight:500;letter-spacing:-.04em;color:var(--ink)}
         .ex-row{display:grid;grid-template-columns:92px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13.5px;color:var(--ink-2)}
         .ex-row div i{display:block;height:8px;border-radius:4px;background:var(--ink-3);opacity:.55;transition:width .6s var(--ease)}
         .ex-row .num{text-align:right}

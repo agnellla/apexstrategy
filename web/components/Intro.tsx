@@ -199,7 +199,7 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
         @media(max-width:900px){.pw-top{grid-template-columns:minmax(0,1fr)}}
         .pw-copy{display:grid;gap:20px;max-width:720px}
         .pw-eyebrow{display:flex;align-items:center;gap:10px;margin:0;font:500 12.5px/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-        .pw-eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--soft);box-shadow:0 0 0 4px color-mix(in oklab,var(--soft) 25%,transparent)}
+        .pw-eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 25%,transparent)}
         .pw h1{font-size:clamp(46px,6.2vw,92px);line-height:.92;letter-spacing:-.02em;text-transform:uppercase}
         .pw-keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px;margin-top:4px}
         .pw-key{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px;border-radius:14px;font:700 clamp(22px,2.4vw,30px)/1 var(--font-display);text-transform:uppercase;letter-spacing:.01em;cursor:pointer;transition:transform .2s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease)}
@@ -208,8 +208,8 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
         .pw-key span{white-space:nowrap}
         @media(max-width:600px){.pw-key kbd{display:none}.pw-key{justify-content:center;padding:18px 12px}}
         .pw-key kbd{font:500 12px/1 var(--font-mono);padding:5px 7px;border-radius:6px;border:1px solid currentColor;opacity:.6}
-        .pw-box{background:var(--soft);color:#fff;border:0;box-shadow:0 14px 40px -18px var(--soft)}
-        .pw-box:hover{box-shadow:0 18px 50px -14px var(--soft);transform:translateY(-2px)}
+        .pw-box{background:var(--accent);color:#fff;border:0;box-shadow:0 14px 40px -18px var(--accent)}
+        .pw-box:hover{box-shadow:0 18px 50px -14px var(--accent);transform:translateY(-2px)}
         .pw-stay{background:transparent;color:var(--ink);border:1.5px solid var(--rule-strong)}
         .pw-stay:hover{border-color:var(--ink);transform:translateY(-2px)}
         .pw-after{display:grid;gap:16px;animation:rise .6s var(--ease) both}
@@ -256,8 +256,8 @@ function MiniWindow({ d }: { d: Decision }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="mini" aria-hidden>
       <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="var(--rule-strong)" strokeDasharray="3 4" />
-      <path d={`${path}L${x(g.length - 1)},${y(lo)}L${x(0)},${y(lo)}Z`} fill="color-mix(in oklab,var(--gain) 14%,transparent)" />
-      <path d={path} fill="none" stroke="var(--gain)" strokeWidth={2} pathLength={1} className="mini-draw" />
+      <path d={`${path}L${x(g.length - 1)},${y(lo)}L${x(0)},${y(lo)}Z`} fill="color-mix(in oklab,var(--ink) 10%,transparent)" />
+      <path d={path} fill="none" stroke="var(--ink)" strokeWidth={2} pathLength={1} className="mini-draw" />
       <circle cx={x(bi)} cy={y(hi)} r={5} fill="var(--best)" />
     </svg>
   );
@@ -332,11 +332,11 @@ export function Doors({ d }: { d: Decision | null }) {
         </div>
       </div>
       <style>{`
-        .eyebrow-k{font:600 12px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin:0}
+        .eyebrow-k{font:600 12px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0}
         .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,20px)}
         @media(max-width:900px){.doors{grid-template-columns:minmax(0,1fr)}}
         .door{position:relative;display:grid;gap:12px;align-content:start;padding:22px 22px 20px;text-decoration:none;color:inherit;overflow:hidden;transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s var(--ease)}
-        .door::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--soft);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+        .door::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
         .door:hover{transform:translateY(-4px);color:inherit;box-shadow:0 0 0 1px var(--rule-strong),0 30px 60px -30px rgba(0,0,0,.9)}
         .door:hover::before{transform:scaleX(1)}
         .door-n{font:500 13px/1 var(--font-mono);color:var(--ink-3)}
@@ -376,7 +376,7 @@ export function FinalCall({ calls, races }: { calls: number; races: number }) {
       </div>
       <style>{`
         .final{position:relative;overflow:hidden;background:var(--sunk)}
-        .final::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(90deg,var(--soft) 0 28px,#f2f4f6 28px 56px);opacity:.9}
+        .final::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(90deg,var(--accent) 0 28px,#f2f4f6 28px 56px);opacity:.9}
         .final h2{font-size:clamp(36px,5vw,72px);text-transform:uppercase;line-height:.95;max-width:16ch}
         .btn-lg{font-size:17px;padding:16px 24px}
       `}</style>

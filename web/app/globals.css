@@ -7,7 +7,7 @@
   PICTURE  real stint traces of the race (one row per car, one bar per set of tyres),
            drawn in at load, with the decision lap cut through them.
   COLOUR   white ground, near-black ink, the three tyre compounds as the only chart hues,
-           one teal accent for "time gained" and every control.
+           F1 red for brand and controls; green only on numbers that are time gained.
   TYPE     Geist for words, Geist Mono for every figure so numbers never shift width.
 
   Compound hues follow the sport's own convention (soft red, medium yellow, hard white)
@@ -29,9 +29,10 @@
   --rule: #22262d;
   --rule-strong: #343a44;
 
-  --accent: #2fd67b;
-  --accent-soft: rgba(47, 214, 123, 0.13);
-  --accent-ink: #04130b;
+  --accent: #e10600;
+  --accent-soft: rgba(225, 6, 0, 0.16);
+  --accent-ink: #ffffff;
+  --band: rgba(242, 244, 246, 0.07);
   --best: #b56cff;
 
   --gain: #2fd67b;
@@ -91,7 +92,7 @@ p { margin: 0; }
 .band + .band { border-top: 1px solid var(--rule); }
 
 /* A kerb under the nav: the one decorative mark on the page. */
-.kerb { height: 4px; background: repeating-linear-gradient(90deg, var(--soft) 0 28px, #f2f4f6 28px 56px); opacity: .9; }
+.kerb { height: 4px; background: repeating-linear-gradient(90deg, var(--accent) 0 28px, #f2f4f6 28px 56px); opacity: .9; }
 
 /* Nav */
 .nav {
@@ -121,7 +122,7 @@ p { margin: 0; }
   transition: transform 0.18s var(--ease), background 0.2s, border-color 0.2s, color 0.2s;
 }
 .btn:active { transform: scale(0.98); }
-.btn-primary { background: var(--soft); color: #fff; }
+.btn-primary { background: var(--accent); color: #fff; }
 .btn-primary:hover { background: #ff5560; color: #fff; }
 .btn-ghost { border-color: var(--rule-strong); color: var(--ink); background: transparent; }
 .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
@@ -176,7 +177,7 @@ thead th { font-weight: 500; font-size: 12.5px; color: var(--ink-3); border-bott
 td.r, th.r { text-align: right; }
 tbody tr { transition: background 0.15s; }
 tbody tr:hover { background: var(--sunk); }
-tbody tr[data-on="true"] { background: var(--accent-soft); }
+tbody tr[data-on="true"] { background: var(--band); }
 tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 
 /* Skeleton */

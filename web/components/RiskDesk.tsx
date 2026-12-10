@@ -125,7 +125,7 @@ export function RiskDesk({ decision }: { decision: Decision }) {
                 title={`${nice(b.label)}: appetite ${b.from.toFixed(2)} to ${b.to.toFixed(2)}`}
                 style={{
                   width: `${((b.to - b.from) / LAM_MAX) * 100}%`,
-                  background: i % 2 ? "var(--accent-soft)" : "var(--sunk)",
+                  background: i % 2 ? "var(--band)" : "var(--sunk)",
                   boxShadow: b.label === pick.label ? "inset 0 0 0 2px var(--accent)" : "none",
                 }}
               />
@@ -154,7 +154,7 @@ export function RiskDesk({ decision }: { decision: Decision }) {
         .strip>i{position:absolute;top:-5px;width:2px;height:24px;background:var(--ink);border-radius:2px;transform:translateX(-1px);transition:left .12s linear}
         .bands{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:13.5px}
         .bands li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;padding:6px 8px;border-radius:8px;color:var(--ink-2)}
-        .bands li[data-on="true"]{background:var(--accent-soft);color:var(--ink)}
+        .bands li[data-on="true"]{background:var(--band);color:var(--ink)}
         .bands .num{font-size:12.5px;color:var(--ink-3)}
       `}</style>
     </div>
