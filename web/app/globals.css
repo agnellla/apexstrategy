@@ -7,7 +7,7 @@
   PICTURE  real stint traces of the race (one row per car, one bar per set of tyres),
            drawn in at load, with the decision lap cut through them.
   COLOUR   white ground, near-black ink, the three tyre compounds as the only chart hues,
-           F1 red for brand and controls; green only on numbers that are time gained.
+           Mercedes teal for brand, controls and time gained; silver and black around it.
   TYPE     Geist for words, Geist Mono for every figure so numbers never shift width.
 
   Compound hues follow the sport's own convention (soft red, medium yellow, hard white)
@@ -20,22 +20,24 @@
      compounds are the sport's own red, yellow and white. */
   color-scheme: dark;
 
-  --bg: #0a0b0e;
+  --bg: #060708;
   --surface: #111318;
   --sunk: #171a20;
   --ink: #f2f4f6;
-  --ink-2: #b6bcc5;
+  --ink-2: #b9bfc6;
   --ink-3: #868d97;
   --rule: #22262d;
   --rule-strong: #343a44;
 
-  --accent: #e10600;
-  --accent-soft: rgba(225, 6, 0, 0.16);
-  --accent-ink: #ffffff;
+  /* Mercedes-AMG team colour, as F1 timing graphics use it (FastF1 Official, 2024-25) */
+  --accent: #27f4d2;
+  --accent-soft: rgba(39, 244, 210, 0.14);
+  --accent-ink: #00130f;
+  --silver: #c6ccd2;
   --band: rgba(242, 244, 246, 0.07);
   --best: #b56cff;
 
-  --gain: #2fd67b;
+  --gain: #27f4d2;
   --loss: #ff8a3d;
 
   --soft: #ff3b47;
@@ -92,7 +94,7 @@ p { margin: 0; }
 .band + .band { border-top: 1px solid var(--rule); }
 
 /* A kerb under the nav: the one decorative mark on the page. */
-.kerb { height: 4px; background: repeating-linear-gradient(90deg, var(--accent) 0 28px, #f2f4f6 28px 56px); opacity: .9; }
+.kerb { height: 4px; background: repeating-linear-gradient(90deg, var(--accent) 0 28px, var(--silver) 28px 56px); opacity: .9; }
 
 /* Nav */
 .nav {
@@ -122,8 +124,8 @@ p { margin: 0; }
   transition: transform 0.18s var(--ease), background 0.2s, border-color 0.2s, color 0.2s;
 }
 .btn:active { transform: scale(0.98); }
-.btn-primary { background: var(--accent); color: #fff; }
-.btn-primary:hover { background: #ff5560; color: #fff; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn-primary:hover { background: #7ff8e3; color: var(--accent-ink); }
 .btn-ghost { border-color: var(--rule-strong); color: var(--ink); background: transparent; }
 .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
