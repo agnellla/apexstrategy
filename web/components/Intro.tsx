@@ -208,7 +208,7 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
         .pw-key span{white-space:nowrap}
         @media(max-width:600px){.pw-key kbd{display:none}.pw-key{justify-content:center;padding:18px 12px}}
         .pw-key kbd{font:500 12px/1 var(--font-mono);padding:5px 7px;border-radius:6px;border:1px solid currentColor;opacity:.6}
-        .pw-box{background:var(--accent);color:var(--accent-ink);border:0;box-shadow:0 14px 40px -18px var(--accent)}
+        .pw-box{background:var(--accent);color:#fff;border:0;box-shadow:0 14px 40px -18px var(--accent)}
         .pw-box:hover{box-shadow:0 18px 50px -14px var(--accent);transform:translateY(-2px)}
         .pw-stay{background:transparent;color:var(--ink);border:1.5px solid var(--rule-strong)}
         .pw-stay:hover{border-color:var(--ink);transform:translateY(-2px)}
@@ -376,7 +376,7 @@ export function FinalCall({ calls, races }: { calls: number; races: number }) {
       </div>
       <style>{`
         .final{position:relative;overflow:hidden;background:var(--sunk)}
-        .final::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(90deg,var(--accent) 0 28px,var(--silver) 28px 56px);opacity:.9}
+        .final::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(90deg,var(--accent) 0 28px,#f2f4f6 28px 56px);opacity:.9}
         .final h2{font-size:clamp(36px,5vw,72px);text-transform:uppercase;line-height:.95;max-width:16ch}
         .btn-lg{font-size:17px;padding:16px 24px}
       `}</style>
