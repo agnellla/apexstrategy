@@ -109,9 +109,8 @@ export function Method() {
               ))}
             </ul>
             <p className="small">
-              About the results on this page: the scenario grid was exported in August 2026, before the held-out-season
-              fixes. The figures above come from the frozen engine that followed. Re-exporting the grid on that engine is
-              the next step, and the page will update without changes to the code.
+              About the results on this page: every call was exported in December 2026 from the current engine, the same
+              one the figures above describe. The page reads that export as plain files and runs no model in the browser.
             </p>
           </Reveal>
         </div>
