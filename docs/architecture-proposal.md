@@ -646,6 +646,19 @@ Phase 7 is the hard gate. Everything after it is only as trustworthy as the repl
 - **D6 — Python 3.11**, managed by `uv`, not the system 3.13.
 - **D7 — Telemetry (`car_data`, `position_data`) is not ingested.** Measured: 337 MB of the 432 MB existing cache. Lap-level essentials are ~1.2 MB/race.
 - **D9 — Two front-ends, with different jobs.** Streamlit remains the *internal* tool (diagnostics, data-quality, replay validation) because it is fast to build and nobody needs it to be beautiful. A separate **Next.js showcase on Vercel**, fed by **precomputed scenario JSON**, carries the UI/UX story. Rationale: Streamlit's layout primitives actively fight design control, so making it beautiful is slow *and* still looks like Streamlit. Precomputing a discretised scenario grid (pit lap × compound × SC assumption) offline removes the need for any backend — no cold starts, instant interaction, zero hosting cost. Trade-off accepted: users can only explore grid points, not arbitrary scenarios, which is invisible in a portfolio demo. **Consequence for earlier phases:** the strategy engine must emit JSON-serialisable results, not objects coupled to Streamlit.
+- **D14 — Driver-level uncertainty is reference *sampling* error, split shared/private
+  (2026-08-17).** A driver's persistent model misfit (sd 0.359 s) cancels between the
+  reference estimate and the future residuals, so it is not sampled. What remains is
+  mostly field-wide — 76% of its variance at lap 5, 45% by lap 35 — and is drawn once per
+  simulation rather than per driver, because a shared error cannot change who beats whom
+  while a private one can. Do not merge the two back together.
+- **D13 — The race-progress residual is estimated in-race and shrunk (2026-08-17).** The
+  pace model carries one pooled race-progress coefficient; the true per-circuit rate spans
+  −0.027 to −0.096 s/lap, and under LORO that mismatch was the dominant replay error
+  (r = 0.993 against the Phase 4 coefficient gap). It is corrected by regressing the
+  implied reference on lap number over laps ≤ L — firewall-safe, since it uses only the
+  race in progress — shrunk by `n/(n+300)`. Shrinkage is load-bearing: the **unshrunk**
+  estimate is worse than no correction at all.
 - **D10 — Silverstone 2024 is excluded from model fitting.** Measured at **24.3% wet-compound laps** against a 5% dry-race threshold. The MVP is dry-only (Part 14, assumption 8), and the contamination is measurable rather than theoretical: its pit-loss estimate came out at 35.3 s against 20–25 s everywhere else, because in/out laps ran in damp conditions while the clean-pace reference came from dry laps. Stored for completeness and for later wet-weather work. **The training pool is now five circuits**, not six.
 
 ### Consequences of D5 for the sections above
@@ -1032,8 +1045,746 @@ stage: sampling is i.i.d. per lap, which is exactly the thing Challenge 5 says i
 insufficient. Phase 8 adds the hierarchical structure, and these numbers are the baseline
 improvement is measured against.
 
-### Phase 6 — next
+### Phase 6 — complete (2026-08-17)
 
-`RaceState` / `Scenario` with the temporal firewall: state built from a frame truncated
-at lap L so it *cannot* contain future information, enforced by a property test. This is
-also where the reference-pace gap above gets closed.
+`RaceState` / `Scenario` built, temporal firewall enforced structurally, and the Phase 5
+reference-pace gap closed. Merged into the Phase 7 run because the simulator is the only
+consumer that can tell whether the state is right.
+
+#### The firewall is tested by corruption, not by comparison
+
+`build_state` truncates to laps ≤ L as its first statement, so every field is a function
+of the truncated frame by construction. The property test does not merely compare the
+truncated and untruncated code paths — that only proves the two agree. It **overwrites
+every lap after L with garbage** (999 s lap times, 10⁹ cumulative times, spurious pit
+flags) and requires a bitwise-identical state. That proves no future row is read at all.
+
+`total_laps` is a required argument rather than a lookup, so a caller cannot accidentally
+pass a post-race lap count in place of the scheduled distance.
+
+#### Closing the reference-pace gap — de-trending through the model
+
+Phase 5 flagged that the pace target is measured against a whole-race median which the
+simulator cannot have. The fix inverts the model rather than ignoring it: each observed
+clean lap contributes `lap_time − model.predict(lap)`, an estimate of the same whole-race
+reference the model trained against, and the reference is the median of those.
+
+Measured over five circuits at decision laps 5–35 (n=397 driver-states):
+
+| Estimator | Bias | MAE |
+|---|---|---|
+| raw median of clean laps (Phase 5 behaviour) | +0.790 s | 0.810 s |
+| **de-trended through the model** | **+0.045 s** | **0.463 s** |
+
+A useful property falls out: a *constant* per-circuit offset in the pace model cancels
+exactly, because the implied reference absorbs `−c` and the projection adds it back. Only
+the **shape** of the model's error survives — which is precisely what Phase 7 then found.
+
+#### The fallback mattered more than the estimator
+
+At lap 15 only **74%** of drivers have three clean laps to their name; at lap 5, **9%**.
+A car in traffic generates almost none. The first version fell back to the *field's*
+reference pace, which hands a backmarker the pace of the field — and it was the single
+largest error source in the first replay run (Hungary's worst four race-time errors were
+MAG, BOT, ALB and RIC, all backmarkers).
+
+The replacement uses the fact that traffic is a **one-sided** penalty: a lap in a wake is
+slower than clean-air pace, never faster. So the fallback takes a low quantile of the
+de-trended implied references over the driver's green non-pit laps. On the drivers that
+need it, the 10th percentile beat 0.2/0.3/0.5 on both bias and MAE (+0.23 s / 0.75 s
+against +0.66 s / 0.95 s for the median).
+
+#### "Retired" without knowing the future
+
+At lap L nobody knows who is about to retire, and the state must not either. A driver is
+running if their last line crossing is recent relative to the leader's — a lapped car
+crosses the line every lap, a stopped car does not. A car that retires *during* lap L+1
+therefore still reads as running at lap L, which is correct: that is all the pit wall
+knows at that moment.
+
+### Phase 7 — complete (2026-08-17). **The gate passes, with its failures characterised.**
+
+Vectorised simulator plus leave-one-race-out replay validation. 134/134 tests pass,
+ruff clean. A 1,000-sim full-race replay runs in **0.15 s**.
+
+#### Result
+
+Gate (per the D5 consequences above, assessed on race time only): **median absolute
+race-time error < 1% of the projected window**.
+
+**17 / 20 replays pass. From decision lap 15 onwards, 14 / 15 pass.**
+
+| Decision lap | Clean-lap MAE | Clean-lap bias | Race-time error | 80% coverage |
+|---|---|---|---|---|
+| 5 | 1.214 s | +0.419 s | 0.946% | 0.11 |
+| 15 | 0.886 s | +0.274 s | **0.518%** | 0.20 |
+| 25 | 0.702 s | +0.277 s | **0.417%** | 0.28 |
+| 35 | 0.758 s | +0.214 s | **0.519%** | 0.21 |
+
+The three failures are `suzuka@L5` (2.26%), `suzuka@L15` (1.20%) and `austria@L5`
+(1.03%). Both failure modes were already flagged upstream: Suzuka is the circuit Phase 4
+(R² 0.31 before the restart fix) and Phase 5 (coverage 0.33/0.57/0.78) both named as the
+weak spot, and lap-5 states carry almost no observed pace to build a reference from.
+Reported, not excused.
+
+**Coverage is bad and expected to be** — 0.11–0.28 against a nominal 0.80. Sampling is
+i.i.d. per lap, so error cancels over 40 laps and the intervals collapse. This is
+Challenge 5 exactly, it is what Phase 8 exists to fix, and these are the numbers it will
+be measured against.
+
+#### The dominant error source was identified, not merely observed
+
+The first run showed a clean-lap bias that varied by circuit and would not average away.
+It is **entirely explained by the race-progress transfer error**: the pace model carries
+one pooled `lap_number` coefficient, while Phase 4 measured the true rate varying from
+−0.027 s/lap (Austria) to −0.096 s/lap (Suzuka). Under LORO the model cannot know which
+it faces.
+
+Regressing each circuit's implied-reference residual on lap number recovers exactly that
+gap — **r = 0.993** against the Phase 4 coefficient difference:
+
+| Circuit | β own | β pooled | gap | implied-reference slope |
+|---|---|---|---|---|
+| bahrain | −0.068 | −0.048 | −0.020 | −0.019 |
+| suzuka | −0.096 | −0.048 | −0.048 | −0.042 |
+| barcelona | −0.053 | −0.048 | −0.005 | −0.007 |
+| austria | −0.027 | −0.048 | +0.021 | +0.022 |
+| hungary | −0.041 | −0.048 | +0.007 | +0.011 |
+
+This is the Phase 4 limitation — per-circuit constants cannot be validated out-of-sample
+with one race per circuit — showing up downstream as a measured cost in seconds, rather
+than as a caveat.
+
+#### D13 — the race-progress residual is corrected in-race, with shrinkage
+
+Because the residual rate is observable *from the race in progress*, it can be estimated
+from laps ≤ L without breaching the firewall — which is what a race engineer does when
+the track comes to them faster than expected. The slope is fitted field-wide (fuel burn
+and track evolution are shared by everyone; pooling turns twenty noisy slopes into one),
+with driver level removed first.
+
+The shrinkage is not decoration. Swept over the full replay suite:
+
+| Shrink | Clean-lap MAE | Abs bias | Race-time error |
+|---|---|---|---|
+| 0 (unshrunk) | 1.075 s | 0.739 s | 0.877% |
+| 150 | 0.881 s | 0.485 s | 0.620% |
+| **300 (chosen)** | **0.890 s** | **0.485 s** | **0.599%** |
+| 600 | 0.909 s | 0.491 s | 0.592% |
+| off | 0.960 s | 0.538 s | 0.636% |
+
+**The unshrunk estimate is worse than no correction at all** — at lap 5 it extrapolates
+noise over 50 laps. Shrunk, it improves all three metrics at every decision lap. A
+variant controlling for tyre age per compound was tried and was *worse* (0.909 / 0.611 /
+0.764), so it was rejected.
+
+#### A coupling bug the replay caught: pit loss in the wrong currency
+
+The first run charged −1.73 s on every out-lap, the largest single error contributor
+(−913 s pooled). Neither estimate was wrong on its own — the *coupling* was. Phase 4
+measures pit loss against the driver's local median clean pace; the simulator charges it
+against `reference + model.predict(lap)`, and the model expects a tyre at age 1 to be
+**fast**. Reusing the Phase 4 number therefore credited every out-lap with a fresh-tyre
+bonus it never actually enjoyed.
+
+`fit_pit_loss` now measures the loss as the residual over what the model predicts for
+those two laps, making the two definitions consistent by construction. Pooled loss comes
+out at **23.2 s** against Phase 4's 21.9 s, with an in-lap share of **0.144**. Out-lap
+error fell from −1.73 s to −0.32 s.
+
+#### Errors are decomposed, not averaged away
+
+Per-category contributions sum exactly to the total race-time error, so the cost of what
+the MVP deliberately does not model is a number rather than a caveat:
+
+| Category | Laps | Mean error | Total | Share |
+|---|---|---|---|---|
+| pit_in | 527 | −0.554 s | −292 s | −15% |
+| **dirty_air** | **3,194** | **−0.070 s** | **−222 s** | **−11%** |
+| pit_out | 527 | −0.324 s | −171 s | −9% |
+| caution | 108 | +2.221 s | +240 s | +12% |
+| clean | 12,257 | +0.197 s | +2,420 s | +122% |
+
+The negative `dirty_air` contribution is the traffic bias D5 accepts, and it is
+**one-sided** as predicted: projections run optimistic for cars that were really stuck
+behind someone. At −0.07 s per dirty-air lap it is far smaller than the −1.0 s median
+dirty-air penalty measured in Phase 3, because the reference-pace estimator already
+absorbs part of a habitually-blocked driver's deficit into their level.
+
+#### Why the simulator has no lap loop
+
+The architecture doc specifies a loop over laps vectorised over sims, because per-lap
+steps 4–5 (dirty air, overtake resolution) couple drivers and must be resolved in track
+order. D5 defers both, and with them gone **no driver's lap time depends on any other's**.
+The tyre schedule is deterministic given the plan, so the whole race is one vectorised
+expression over `(n_sims, n_drivers, n_laps)`. This is a consequence of a scoping
+decision, not a shortcut: `build_schedule` still produces the per-lap frame a loop would
+walk, so restoring one at product-Phase 2 is local to `simulate_field`.
+
+#### Finding: this circuit set is almost caution-free
+
+Across all seven races there are **27 caution laps, 0.2% of all laps** — Austria's late
+VSC, plus Suzuka's and Monaco's lap-1 red flags. Consequences:
+
+- The caution lap-time multiplier (1.21) rests on one event and is nearly inert here.
+- `caution_pit_multiplier` is an **assumed 0.45, not fitted**: the store contains no
+  green-flag-to-caution stop pairs to fit it from, and Monaco's 16 stops were taken during
+  a stoppage where the cost is zero for a different reason. Flagged rather than quietly
+  fitted on unsuitable data.
+- Phase 8's safety-car scenario slider **cannot be calibrated from this circuit set** and
+  will need multi-year data, exactly as Challenge 3 anticipated.
+
+### Phase 8 — complete (2026-08-17). **Exit criterion met, and partly by luck.**
+
+Hierarchical noise and calibration. 152/152 tests pass, ruff clean.
+
+#### Result
+
+| Level | Nominal | Phase 7 (i.i.d.) | **Phase 8** |
+|---|---|---|---|
+| 50% | 0.50 | — | 0.559 |
+| **80%** | **0.80** | **0.11–0.28** | **0.814** |
+| 95% | 0.95 | — | 0.897 |
+
+Point estimates are untouched — the Phase 7 gate still passes 17/20 with the same three
+failures, which is the check that the decomposition changed only the spread.
+
+#### The honest caveat, stated first because it matters
+
+**The pooled pass is partly two errors cancelling.** Split by circuit:
+
+| | 50% | 80% | 95% | PIT mean |
+|---|---|---|---|---|
+| all five circuits | 0.559 | **0.814** | 0.897 | 0.409 |
+| excluding Suzuka | 0.649 | 0.912 | 0.956 | 0.461 |
+
+Suzuka's *point estimates* are biased (the circuit Phases 4, 5 and 7 all flagged), which
+pushes its coverage down; the other four circuits' intervals are still too wide, which
+pushes theirs up. Pooled, they land on nominal. Closing the remaining gap by narrowing the
+intervals would fix four circuits and break the fifth, on a sample of five races — so it
+is reported rather than tuned away. More seasons per circuit is the real fix.
+
+#### The variance components
+
+| Level | Drawn once per | Estimated sd |
+|---|---|---|
+| Race progress | sim | 0.018 s/lap |
+| Reference, field-wide | sim | 2.31/√N, capped at 1.0 s |
+| Reference, per car | sim × driver | 0.78/√n |
+| Stint level | sim × stint | 0.467 s |
+| Stint slope | sim × stint | 0.049 s/lap |
+| Pit stop | sim × stop | empirical, bootstrapped |
+| Lap | sim × driver × lap | empirical, sd 0.506, skew 2.30 |
+
+The upper levels are Gaussian and the lap level is not. That is deliberate: the upper
+levels are averages and slopes over many laps where the CLT applies, while a single lap's
+residual is right-skewed and a Gaussian would erase the slow tail strategy risk is about.
+Components were fitted by a random-slope decomposition with tyre age centred within each
+stint, which makes level and slope orthogonal so they can be sampled independently.
+
+#### D14 — the driver level is reference *sampling* error, and it is mostly shared
+
+The obvious driver-level term is the spread of `estimated reference − true reference`
+(0.44–1.21 s). Using it is wrong twice over.
+
+**First, most of it cancels.** Projection error is `(ref_hat − ref_true) − resid_future`,
+and a driver's persistent model misfit `mu_d` appears in both terms — the reference
+absorbs it from the observed laps and the future residuals give it back. Measured, `mu_d`
+has sd 0.359 s and is flat in the decision lap, confirming it is a driver property. Only
+the sampling fluctuation survives.
+
+**Second, most of what survives is field-wide, not private to a car.** The first
+calibration run was wrong in both directions at once — within-replay spread 1.68× too
+wide, between-replay too narrow. Splitting the residual by circuit and decision lap
+explains it: **76% of the reference-error variance at lap 5 is a field-wide shift**,
+falling to 45% by lap 35. That is what one would expect — a field-wide reference error
+means the model's pace *shape* is wrong for this circuit, which moves everyone together.
+
+The distinction is not cosmetic. A shared error cannot change who beats whom; a private
+one can. The split decides whether the tool is over- or under-confident about a
+*comparison*, which is the only thing it is actually asked for.
+
+#### Two double-counts the calibration exposed
+
+1. **The continuing stint's level was drawn twice.** The reference estimate is built from
+   the laps of the stint currently running, so it has already absorbed how good that set
+   of tyres is. Drawing a fresh level for it counted the same deviation twice. Its
+   *slope* is still drawn — a stint's level so far says little about how it will decay.
+2. **The field-wide reference term and the race-progress term are largely the same
+   thing.** They correlate at **0.824**, sharing 68% of variance: when D13's slope is
+   wrong by δ, the reference anchored through that slope moves with it (fitted at ~25δ,
+   consistent with a lever arm of half the decision lap). Applying both at full size made
+   the between-replay spread 1.43× too wide. The shared reference term is now the
+   component orthogonal to progress: k = 2.314 rather than 4.430.
+
+After both, the variance decomposition lines up with the observed error structure:
+
+| | Empirical | Simulated | Ratio |
+|---|---|---|---|
+| within-replay (idiosyncratic) | 25.8 s | 27.7 s | **1.07** |
+| between-replay (field-wide) | 25.8 s | 29.8 s | 1.16 |
+
+The within-replay ratio is the one that governs strategy comparisons, and it is the one
+that came out right. The between-replay figure rests on five numbers per decision lap and
+should not be over-read.
+
+#### Calibration is measured by PIT, not only by coverage
+
+Coverage at three levels can still hide a badly shaped distribution, so each outcome's
+probability integral transform is reported: the share of simulated draws at or below the
+truth, Uniform(0,1) under perfect calibration. Pooled it is mean 0.409 (target 0.500),
+sd 0.267 (target 0.289), tail share 0.134 (target 0.100).
+
+The reading is precise in a way a coverage number is not: **sd 0.267 says the intervals
+are still slightly too wide; mean 0.409 says the point estimate carries a residual bias**
+— and the by-circuit table above says that bias is Suzuka.
+
+### Phase 9 — complete (2026-08-18). **Exit criterion met with 15× margin.**
+
+The strategy engine: generate, prune, evaluate, rank. 185/185 tests pass, ruff clean,
+mypy clean over `sim/` and `strategy/` apart from two pre-existing `pace_model: object`
+attribute errors in `sim/engine.py`.
+
+#### Result
+
+Exit criterion is **20 candidates evaluated in under 5 s**. Measured over 100 decisions
+(5 circuits × decision laps 10/20/30/40 × the top 5 runners at each):
+
+| | median | max |
+|---|---|---|
+| candidates evaluated | 88 | 153 |
+| **seconds per 20 candidates** | **0.27** | **0.34** |
+
+Nothing failed and no state produced an empty candidate set. The typical run evaluates
+~90 candidates in under 3 s, so the doc's "target 15–30 surviving candidates" was set
+against a simulator slower than the one that got built. The grid was left honest rather
+than trimmed to hit a number: computing broadly is cheap, and `table(top=N)` presents
+narrowly.
+
+#### Candidates are compared against common random draws, and that is the whole design
+
+This is the single most consequential decision in the phase. Absolute projected race time
+over a 50-lap horizon has **sd 33 s**, nearly all of it shared across strategies — how
+fast the track came to the field today, how far the reference pace was off. The difference
+between two sensible pit plans is a handful of seconds. Measured at Hungary from lap 20,
+a lap-30 stop against a lap-36 stop:
+
+| Draws | sd of the difference | mean difference |
+|---|---|---|
+| independent seeds | 45.7 s | 8.9 s |
+| **common seed** | **2.9 s** | 8.9 s |
+
+Under independent draws a nine-second gap reads as a coin flip. Every reported quantity is
+therefore a function of the paired difference.
+
+**Seeding both runs identically is not sufficient.** `NoiseModel.sample` draws one block
+per *stint* and `_apply_pit_losses` one per *stop*, so a plan carrying more stops than any
+rival draws a larger array, leaves the generator somewhere else, and decorrelates
+everything after it — including the per-lap noise. That breaks exactly the comparison the
+product exists to make. One-stop against two-stop with the field frozen: sd **25.5 s** on
+the same seed, **14.9 s** once draw sizes are declared (`sim.engine.RandomAlignment`).
+
+The residual 14.9 s is real and must not be engineered away: a two-stop plan is genuinely
+exposed to one more set of tyres than a one-stop, and that stint-level effect is risk the
+two plans do not share. Pairing removes the luck they have in common; what survives is the
+strategy.
+
+`RandomAlignment` defaults to `None`, which reproduces the Phase 7/8 draw order exactly —
+verified by MD5 of the full `(n_sims, n_drivers, n_laps)` array before and after the
+change, and by the replay gate being unmoved.
+
+#### Pairing also makes the *selection* nearly unbiased
+
+The recommendation is the best of ~88 noisy candidates, which is a winner's-curse setup:
+the argmax of a noisy criterion overstates its own advantage. Measured by re-evaluating
+each chosen plan against the baseline on a **held-out seed** (30 decisions):
+
+| | median | mean |
+|---|---|---|
+| gain as selected | 1.54 s | 3.22 s |
+| gain on held-out draws | 1.47 s | 3.21 s |
+| **shrinkage** | **0.00 s** | **0.01 s** |
+
+Negligible, and it is negligible *because* of the pairing: `delta_se_s` is ~0.1 s, so
+selecting the maximum over 88 candidates costs almost nothing. Without common draws the
+per-candidate standard error would be ~1.4 s and the selection bias would run to several
+seconds. The variance reduction is not just cosmetic — it is what makes the argmax honest.
+
+#### Risk: CVaR on the difference, not on the race time
+
+The doc specifies CVaR@10%. Applied to absolute race time it mostly measures the shared
+uncertainty every candidate carries equally, so the column ranks nothing — it is reported
+(`cvar10_s`) but does no work. The column that carries risk is **`cvar10_delta_s`**: the
+mean of the worst tenth of the paired difference against the baseline. It is independent
+of how many candidates were enumerated and reads directly as "if this switch goes badly,
+this is how badly".
+
+It discriminates where expectation does not. Hungary lap 20, VER: the top-ranked plan
+gains 1.05 s over what was executed with a downside of 4.45 s, while a plan keeping the
+executed second stop gains 0.52 s with a downside of 1.25 s. Same race, same lap, a
+genuine expectation-versus-downside trade the ranking would otherwise hide.
+
+`regret_s` / `cvar10_regret_s` are also reported — regret against whichever plan won that
+same simulation, the only risk numbers that stay non-zero for the recommendation itself.
+**They grow with the size of the candidate set** (more options give the oracle more to win
+with), so they are comparable within a ranking and never across two.
+
+#### The physical filter has to bind on "stay out", and did not
+
+The max-stint cap is fitted from the store as the longest stint each dry compound has been
+seen to complete, as a share of race distance — HARD 0.586, MEDIUM 0.485, SOFT 0.379 —
+LORO-scoped like every other circuit constant. Two properties are worth stating: it is a
+*lower* bound on what is possible, because many of those stints ended at the flag
+(`is_censored`); and it is pooled across circuits, because one race per circuit makes a
+per-circuit maximum a single observation.
+
+The first version exempted the no-stop plan from it, on the reasoning that a car already
+past the cap must still get candidates. That reasoning is right for a stint with a stop
+after it — the shortest reachable length is `tyre_age + 1` — and wrong for staying out,
+where every remaining lap is a *choice*, not a constraint. The consequence was that the
+plan most likely to break the pace model was the one plan that could not be filtered:
+Hamilton at Hungary lap 40 was offered a 54-lap stint against a 41-lap cap, and the
+degradation term, being linear in tyre age, extrapolated thirteen laps past any stint in
+the store. The engine came back claiming an extra stop was worth **28.6 s** — a statement
+about the extrapolation, not about the tyres.
+
+Fixed by capping at `max(compound cap, tyre_age + 1)` uniformly, with running to the flag
+retained as a last resort when the grid is genuinely empty (a handful of laps from the
+end, where no stop leaves a stint worth running).
+
+A **baseline** supplied for audit stays exempt, deliberately: what a car actually ran is a
+fact, and refusing to evaluate it would make the post-race audit useless. `recommend` logs
+a warning instead, which fires on exactly the two states in the 100-decision sweep where
+the executed plan runs past the cap.
+
+#### The stint the car is already on counts, so the undercut is representable
+
+`Scenario.is_legal` measures the first stint from the decision lap, which makes an
+immediate stop look like a zero-lap stint and rejects it. That is the wrong constraint for
+candidate generation — a driver twenty laps into a set can pit next lap, and that move is
+the Hungary 2024 demo (D4). The filters in `strategy.candidates` therefore measure stints
+from where the tyre was fitted, adding `tyre_age` to the segment still to run;
+`is_legal` is still called for the two-compound rule it owns. A test pins both halves of
+that divergence so it cannot be tidied up later.
+
+#### Refinement moves only the next stop
+
+Coarse grid (step 4 within a 20-lap window for the next stop, step 8 beyond it), then the
+leaders' next stop re-searched to the lap. Refining *all* stops of six two-stop plans at
+±2 generates 150 combinations and swamps the coarse set it is meant to sharpen; refining
+only the next one keeps the pass linear in stop count. It is also the more defensible
+choice by the module's own argument — a stop thirty laps out will be re-decided at its own
+decision lap with evidence this state does not have, so picking it to the lap is false
+precision.
+
+Both passes share one seed and one `RandomAlignment`, so refined plans are paired with
+coarse ones and the union ranks as a single comparison.
+
+#### What the engine says about the races it was not trained on
+
+Over the 98 of 100 decisions whose executed plan is inside the model's support:
+
+| | |
+|---|---|
+| executed plan within 2 MC standard errors of the recommendation | 24 / 98 |
+| stop-count disagreement | 9 / 98 |
+| median time the engine says was on the table | 1.40 s |
+| 90th percentile / max | 6.14 s / 18.4 s |
+
+Agreement rises steadily with the decision lap — 4% at lap 10, 20% at 20, 28% at 30, 48%
+at 40 — which is the same story the replay gate tells: an early state has almost no
+observed pace to build a reference from. By circuit it tracks model quality too: Suzuka
+0.60 agreement and a median gain of 0.00 s, Bahrain 0.50 / 0.30 s, against Barcelona
+0.00 / 5.16 s.
+
+**None of this is a validation, and it must not be read as one.** Three reasons, all
+one-directional:
+
+1. **The comparison is one-sided by construction.** The baseline is one of the evaluated
+   candidates, so the reported gain is `max(0, ...)` before anything else happens.
+2. **The executed plan is not always a strategy.** Verstappen's Austria plan after lap 20
+   contains three stops including a lap-64 SOFT — the post-collision damage stop. The
+   store does not distinguish a forced stop from a chosen one, so the engine's "you lost
+   18 s" is arithmetically true and strategically vacuous. It accounts for the four
+   largest disagreements in the sweep.
+3. **Counterfactuals are unobservable.** No amount of agreement or disagreement with a
+   real pit wall tests a strategy nobody ran. Phase 7 validated reproduction and Phase 8
+   validated spread; the counterfactual itself is not checkable, and that limit belongs in
+   the UI rather than in an argument.
+
+Barcelona's 5.16 s median with zero agreement is the one number here worth chasing, and it
+is left open rather than explained away.
+
+#### Notes
+
+- `simulate_field` is fast enough (0.028 s per candidate at 1,000 sims over a full field)
+  that the ego-only optimisation D5 permits — no driver's lap time depends on another's,
+  so projecting the ego alone would be exact rather than approximate — was measured,
+  found unnecessary, and not built. A test asserts the independence property instead, so
+  that coupling rivals in product-Phase 2 breaks it loudly.
+- The replay gate now passes **18/20**, not the 17/20 recorded at Phase 7. The improvement
+  is Phase 8's: hierarchical noise changed the per-sim median slightly and moved
+  `austria@L5` from 1.00% to 0.9622%. Phase 9 changed nothing here, verified bitwise.
+
+### Phase 10 — complete (2026-08-18). **Components reconcile to 1e-15 s.**
+
+Explanation by decomposition (Challenge 6). 200/200 tests pass, ruff clean, and mypy is
+now clean over `sim/` and `strategy/` — the two long-standing `pace_model: object` errors
+are gone, replaced by a `PaceModel` protocol that documents the seam D11 is argued over.
+
+#### Result
+
+Exit criterion is **components sum to the total**. Measured residual on every explanation
+produced: **< 1e-14 s** against a headline of order 1–30 s, and `explain` raises rather
+than reports if it ever exceeds 1e-6 s. Hungary, lap 20, VER, two-stop against one-stop:
+
+| Component | Seconds |
+|---|---|
+| fresher rubber | −31.20 |
+| compound choice | −0.63 |
+| pit-lane time | +24.30 |
+| sampling residue | +0.53 |
+| **net** | **−7.01** |
+
+The extra stop costs 24.3 s in the pit lane and buys 31.2 s of fresher rubber. This is not
+a fit, a surrogate or an attribution method — it is the arithmetic the simulator already
+did, regrouped.
+
+#### Keeping the addends beats reconstructing them
+
+The simulator adds every effect in seconds, so `simulate_field(capture=True)` returns a
+`LapBreakdown` of the three addends and `pace_s + noise_s + pit_s` reconstructs
+`lap_times_s`. The alternative — ablation re-runs with one component disabled — was
+rejected: zeroing the pit-loss array changes `rng.choice`'s rejection sampling and moves
+the stream, so the "ablated" run is not the same run minus a term, and the differences
+would not have summed.
+
+Capture costs three more full-size arrays (24 MB at 1,000 sims), which is worth paying for
+the two plans being explained and not the hundred being ranked, so it is opt-in and off by
+default. The default path is bitwise unchanged — verified by MD5 of the full lap-times
+array, same as the Phase 9 check.
+
+The reconstruction is exact to float round-off (~1e-14 s) rather than bitwise, because the
+caution multiplier is applied to the sum and divided back out of the parts. Making it
+bitwise would mean changing the order of operations in the validated path, which is not
+worth 1e-14 s.
+
+#### The pace difference is split without asking the model how it works
+
+A per-lap pace difference mixes two causes: a different compound, and a different tyre age
+under it. Reading the fitted coefficients would work today — `pace_delta ~ C(compound) +
+C(compound):tyre_age + lap_number` is about as separable as a model gets — and would
+silently become wrong the moment a model with interactions replaced it, which is exactly
+the substitution D11 leaves open.
+
+Both orderings are evaluated and averaged instead, which needs nothing but `predict`:
+
+```
+age      = ½[ mu(cA, ageA) − mu(cA, ageB) ] + ½[ mu(cB, ageA) − mu(cB, ageB) ]
+compound = ½[ mu(cA, ageA) − mu(cB, ageA) ] + ½[ mu(cA, ageB) − mu(cB, ageB) ]
+```
+
+For two factors that is the Shapley value, and it sums to `mu(cA, ageA) − mu(cB, ageB)` as
+an algebraic identity. A test checks the two halves against the closed form for a
+deliberately separable stub model, so the split is verified against the right answer and
+not merely against itself.
+
+The counterfactual frames move `tyre_age`, `is_fresh_tyre` and `stint_number` together,
+because all three describe when the set was fitted; pulling one across without the others
+would build a frame describing a car that cannot exist.
+
+#### Two whole effects cancel, and that is worth showing
+
+Reference pace and the D13 race-progress correction do not appear in the decomposition
+because they contribute exactly zero to it: both plans run the same laps of the same race,
+so both terms enter both totals identically and vanish in the subtraction. The two largest
+terms in an *absolute* projection contribute nothing to a *comparison* — the same fact
+that makes Phase 9's pairing work. Two tests assert it by varying the reference pace by
+10 s and the progress slope by 0.04 s/lap and demanding an unchanged explanation.
+
+#### The sampling row is an honesty check, not a component
+
+The hierarchical noise is mean zero, so its contribution to a difference is zero in
+expectation and Monte Carlo residue in practice. Reporting it is what stops the
+decomposition quietly attributing residue to a cause: **if the sampling row is not small
+against the headline, the headline is not settled and the answer is more draws.**
+
+It is not automatically small. Plans with different stop counts are exposed to different
+numbers of tyre sets, and the stint-level effect on the extra set does not cancel — the
+irreducible 14.9 s of spread `RandomAlignment` documents. Hence 4,000 draws by default
+here against the ranking's 1,000, which leaves it at ~0.5 s on a 7 s headline.
+
+#### What the decomposition does not contain, stated rather than omitted
+
+The doc's worked example has four terms and this has two of them, so the missing pair
+ships inside the result object (`to_dict()["not_included"]`) rather than in a design
+document nobody reads at the point of use:
+
+- **Traffic on rejoin** — not modelled at all (D5). The replay puts the omission at
+  −0.07 s per dirty-air lap, ~11% of total replay error, one-sided: a plan that rejoins
+  into traffic is flattered by every number here.
+- **Safety-car option value** — cautions are exogenous and never predicted (Challenge 3),
+  so there is no distribution to take an expectation over. What can honestly be produced
+  is a contrast under an *assumed* caution: `caution_option_value` returns −1.13 s for
+  VER's two-stop against one-stop with a caution assumed on laps 30–32. The sign is more
+  trustworthy than the size — it leans on the caution lap multiplier (one VSC) and the
+  caution pit multiplier (**assumed, never fitted**, because the store contains no
+  green-flag-to-caution stop pairs).
+
+### Phase 11 — next (superseded, see below)
+
+Streamlit, three pages, provenance colouring (Part 10). The rule that matters is that the
+UI never computes: pages call `strategy.evaluate` / `strategy.explain` and render, so the
+core stays testable and headless. Everything those return is already JSON-serialisable
+(D9), which is also what the Next.js showcase will consume.
+
+
+### Phase 11 — complete (2026-08-19). **MVP ships, and the first version was the wrong product.**
+
+Precomputed scenario grid plus a Next.js showcase on Vercel (D9). Streamlit is **dropped,
+not deferred**: D9 gave it the internal-diagnostics job and the Phase 7-10 CLIs already do
+that job with richer output, so building it would have been duplicate surface for no new
+information.
+
+#### The redesign, and why it was needed
+
+The first build was a methodology showcase: stint timeline, a twelve-row ranked table, a
+decomposition waterfall, a data-quality panel, a method page. Everything on it was true and
+almost none of it was *useful*, because it showed the engine rather than the decision. It
+was the analyst's view shipped to a strategist.
+
+The test that settled it: at Hungary lap 20 the twelve exported candidates reduce to
+**two** genuinely different decisions, HARD or MEDIUM on the next set, spread across four
+adjacent laps, and four of the twelve were inside Monte Carlo noise of each other. A ranked
+list presents that as an ordering. It is not one.
+
+Rebuilt around the question actually being asked on the lap:
+
+| Panel | What it answers |
+|---|---|
+| **BOX L22**, window 21-23 | the call, and how long it stays open |
+| Worth / confidence / cost of waiting | is it worth it, is it settled, what does delay cost |
+| **The window curve** | the whole candidate set collapsed onto the live axis |
+| Four shapes, not twelve labels | the choices that are actually different |
+| Safety-car exposure | the first thing anyone asks about a plan |
+| "Behind the number" (collapsed) | the machinery, available and out of the way |
+
+The window curve is the graphic that did the most work and it came free from the existing
+ranking: group every evaluated plan by its *next stop lap* and take the best. At Hungary
+lap 20 that is a floor at laps 21-23 and a cliff after 25, rising to +5.9 s by lap 33. The
+width of the floor is the window; the slope past it is what waiting costs. A ranked table
+hides both.
+
+Two things were added to the export to support it, both computable from work already done:
+the window curve, and the safety-car contrast (`caution_option_value`, +0.22 s at that
+state, so the call does not change). The SC panel ships with its caveats attached, because
+it leans on the two thinnest constants in the project.
+
+#### What it still cannot tell her, said on the page
+
+There is no overtaking model (D5), so nothing here knows about track position. It will say
+a stop is worth a second and it cannot say whether the car comes out ahead of the one it is
+racing. On a circuit where that is the whole question, the tool is silent by construction.
+The method page now leads with this rather than burying it.
+
+#### Design
+
+Dark instrument surface, committed to rather than switched on `prefers-color-scheme`: this
+imitates a pit wall screen, and rendering it as a cream document on half the machines that
+open it would be two identities rather than one. No glow, glass, gradient, shadow or
+motion; what makes a timing screen read as advanced is density and figures that do not
+shift width as they tick.
+
+Chart colour is validated with the runnable checker rather than chosen by eye. The first
+attempt failed hard: the muted earth palette put the blue below the chroma floor and
+collapsed the moss/rust pair to CVD delta-E 3.5. The shipped compound hues clear every gate
+in both themes. The light-theme amber lands at 2.7:1 on paper, below 3:1, so it ships under
+the relief rule with visible labels and a table view on every chart.
+
+Three encoding mistakes were caught only by rendering the page and looking at it:
+
+1. Fading a stint that ran to the flag produced a 55% amber and a 55% blue that read as two
+   more compounds. Hatching it at 15px bar height produced a tint that read the same way.
+   Both were spending the encoding on information the reader already has, since the last
+   stint of anyone who finished ran to the flag by definition. The bars now carry no
+   modifier and the palette stays three colours meaning three compounds.
+2. The stint gap went from 2px to 4px: Hamilton and Perez each ran two consecutive stints on
+   the same compound, and at 2px the stop was invisible.
+3. Grouping candidates by shape silently absorbed the plan that was actually executed, so
+   the comparison hid what the team did. The baseline is now always its own row.
+
+Plus one that was invisible until measured: the font variables were declared on `<body>`
+while `globals.css` composes them at `:root`, so every `font-family` resolved to nothing
+and the entire site rendered in Times.
+
+### Phase 12 — next
+
+The Hungary 2024 post-race audit (D4): the McLaren undercut-and-swap-back as a narrative
+walk-through of the same decision surface, lap by lap.
+
+
+### Phase 12 — mean-model audit and caution diagnosis (2026-08-20). **No mean change adopted.**
+
+Full detail: **`docs/caution-uncertainty.md`**. Summary of what changed and what did not.
+
+#### Three data-policy defects found and fixed
+
+The same rule had been restated in three places and two of them were wrong: filtering by
+*circuit* rather than by *race*, so a dry running of a venue readmitted a wet one.
+
+| Site | Leaked | Fixed in |
+|---|---|---|
+| `SimComponents.fit` | Sao Paulo 2024 (100% wet), Montreal 2024, Zandvoort 2023, Silverstone 2024 | `e6c0fd2` |
+| `train.training_frame` | Zandvoort 2023, Silverstone 2024, Montreal 2024 | `8c4e28d` |
+| `replay.loro_pace_model` | same three, in every fold | `1e266c0` |
+
+The rule now lives once, in `store.usable_races`. Effects:
+
+- Constants path: lap residual sd −17.9%, its 99.9th percentile −33.0%, stint slope sd
+  −60.2%, race scale −33.9%. Held-out 80% coverage 0.792 → 0.771 while PIT sd moved
+  0.271 → 0.278, *toward* uniform. The old figure was propped up by contaminated width.
+- Pace model: soft-tyre degradation was +0.0153 s/lap, implausibly flat for a soft, because
+  mixed-condition races contribute slick laps on a drying track where the tyre appears to
+  improve with age. Corrected to +0.1493 with a −0.00306 quadratic. `train.py`'s own LORO
+  MAE 0.6104 → 0.5604, worst fold 1.1177 → 0.7980.
+- LORO folds: clean-lap MAE 0.9199 → 0.8972, PIT sd 0.2436 → 0.2371.
+
+#### The mean model is defensible; cautions are not
+
+Component audit found the clean-lap mean essentially unbiased — compound bias ≤0.007 s,
+tyre-age bias ~0 out to 30 laps after D18. Circuit offsets self-cancel because
+`reference_pace` is estimated by inverting the model.
+
+**78% of held-out race-time bias sits on caution laps**, at −11.46 s per lap, from a
+multiplier of 1.21 fitted on 27 laps of a single VSC.
+
+A scoped correction was implemented, failed its acceptance criterion, and is parked on
+branch `caution-regime-correction` (**do not merge**). It flipped the caution bias from
+−11.46 s to +8.96 s.
+
+The diagnosis that followed is the durable result:
+
+- Caution lap time is **not proportional to car pace** — under SC the coefficient on the
+  car's own green baseline is −0.877 ± 0.516, against the 1.45 a multiplicative form needs.
+- **Changing the basis fixes nothing.** Three formulations gave identical MAE, bias and
+  age-slope; they differ by 1–2 s while the residual sd is ~17 s.
+- **The multiplier is not a stable quantity.** Per-circuit SC ratio spans 1.19 to 1.61,
+  race-to-race sd 0.135, per-race LORO residuals −17.05 s to +21.48 s.
+- **Only 12% of SC lap variance is "which car."** 52% is lap-to-lap within one car.
+
+#### A methodological error worth remembering
+
+The apparent conflict between a +2.60 s training-LORO caution bias and a +8.96 s held-out
+one was **not** a pipeline defect. Tracing 496 identical laps through both, the replay
+pipeline contributes −0.322 s, decomposing exactly into reference estimation (−0.122),
+scheduled-vs-observed μ (−0.240) and the progress term (+0.040). The rest was comparing a
+15-race average with a 2-race average drawn from a distribution with sd 12.93 s: the
+held-out figure sits 0.48 standard errors from the training mean. An earlier speculative
+explanation was measured and found wrong.
+
+### Phase 13 — next
+
+Caution uncertainty, specified in `docs/caution-uncertainty.md` Part 4 and **awaiting
+approval**. Uncertainty-only: the caution mean stays frozen. The simulator currently
+carries 1.25 s of spread on a lap whose observed within-car sd is 11.43 s, and none of the
+race-level severity variation.
