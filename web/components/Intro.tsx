@@ -59,7 +59,11 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
 
   const eng = d ? engineVerb(d) : null;
   const top = d?.options[0];
-  const agree = !!eng && !!pick && (pick === "stay" ? eng.verb === "Stay out" : eng.verb !== "Stay out");
+  /* "Hold" means stay out now and box later, so it agrees with a STAY OUT call, not a BOX. */
+  const agree = !!eng && !!pick && (pick === "box" ? eng.verb === "Box" : eng.verb !== "Box");
+  const verdictLine = !eng || !pick ? "" : agree ? "Same call as the engine."
+    : eng.verb === "Hold" && eng.best ? `The engine would wait and box on lap ${eng.best.lap}.`
+    : eng.verb === "Box" && eng.best ? `The engine would box now, on lap ${eng.best.lap}.` : "The engine would stay out.";
   const team = d && race ? teamPitLap(race, d.ego, d.state.lap) : null;
   const egoTeam = d && race ? race.drivers.find((r) => r.code === d.ego)?.team : undefined;
   const fmtGain = useCallback((v: number) => `${signed(v)}s`, []);
@@ -104,7 +108,7 @@ export function PitWall({ d, race }: { d: Decision | null; race: RacePayload | n
               <p className="pw-you">
                 You called <b>{pick === "box" ? "BOX" : "STAY OUT"}</b>.{" "}
                 <span style={{ color: agree ? "var(--gain)" : "var(--loss)" }}>
-                  {agree ? "Same call as the engine." : "The engine disagrees."}
+                  {verdictLine}
                 </span>
               </p>
               <div className="hero-cta">
